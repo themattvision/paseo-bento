@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ascolta } from "./posto";
 import { velo } from "./tessera";
-import { LINGUE, lingua, linguaScelta, messaggi, scegliLingua, t, verso, type Lingua } from "./testi";
+import { lato, LINGUE, lingua, linguaScelta, messaggi, scegliLingua, t, verso, type Lingua } from "./testi";
 
 export function Impostazioni({ theme }: PluginSurfaceProps) {
   useSyncExternalStore(ascolta, () => linguaScelta());
@@ -36,7 +36,7 @@ export function Impostazioni({ theme }: PluginSurfaceProps) {
                 backgroundColor: velo(foreground, pressed ? 0.12 : scelta ? 0.08 : 0),
               })}
             >
-              <Text style={{ flex: 1, color: foreground, fontSize: 14 }}>{nome}</Text>
+              <Text style={{ flex: 1, textAlign: lato(), color: foreground, fontSize: 14 }}>{nome}</Text>
               {scelta ? <Icon name="Check" size={16} color={foreground} /> : null}
             </Pressable>
           );

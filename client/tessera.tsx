@@ -100,7 +100,9 @@ function pezzi({ voce, vivo, tema }: PropsContenuto) {
 function Icona({ larghezza, mini, ...props }: PropsContenuto & { larghezza: Animated.Value; mini: boolean }) {
   const { glifo, nome, dati } = pezzi(props);
   const { foreground, surface0 } = props.tema.colors;
-  const { valore, livello } = props.vivo ?? {};
+  const { valore: testo, livello } = props.vivo ?? {};
+  // Nel pallino ci sta solo un numero: «18°» o «live» si leggono aprendo la tessera.
+  const valore = testo && /^\d{1,3}\+?$/.test(testo) ? testo : undefined;
   const segue = (da: number[], a: number[]) =>
     larghezza.interpolate({ inputRange: da, outputRange: a, extrapolate: "clamp" });
   return (

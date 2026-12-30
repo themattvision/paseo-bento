@@ -29,7 +29,7 @@ import {
   type Disposizione,
   type Scatola,
 } from "./disposizione";
-import { useAltri } from "./altri";
+import { eAltrui, useAltri } from "./altri";
 import { Menu, nuovoId, type Punto } from "./menu";
 import { useFermo, useMolla } from "./moto";
 import { ascolta, elencoVoci, registro, type Voce } from "./posto";
@@ -308,7 +308,8 @@ function Riquadro({ s, c, ...comune }: Comune & { s: Scatola; c: Contenitore }) 
   // Da chiuso resta il conto di ciò che aspetta, per esempio le risposte da leggere.
   const conto = s.voci.reduce((somma, { chiave }) => {
     const vivo = registro().vivi.get(chiave);
-    return somma + (vivo?.livello === undefined ? Number(vivo?.valore) || 0 : 0);
+    // Di un plugin altrui non si sa cosa conti il numero, quindi non si somma.
+    return somma + (vivo?.livello === undefined && !eAltrui(chiave) ? Number(vivo?.valore) || 0 : 0);
   }, 0);
   const testo = { fontSize: 12, fontWeight: "600", color: accesa ? foreground : foregroundMuted } as const;
   return (

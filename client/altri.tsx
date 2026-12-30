@@ -59,7 +59,7 @@ export function iconeInFondo(client: PluginClientContext): () => void {
   const messe = new Map<string, () => void>();
   const applica = () => {
     const r = registro();
-    const servono = new Set([...r.voci].map(({ chiave }) => chiave).filter((k) => k.startsWith(ALTRUI) && r.inFondo.has(k)));
+    const servono = new Set([...r.voci].map(({ chiave }) => chiave).filter((k) => eAltrui(k) && r.inFondo.has(k)));
     for (const [chiave, togli] of messe) {
       if (servono.has(chiave)) continue;
       messe.delete(chiave);
@@ -78,7 +78,7 @@ export function iconeInFondo(client: PluginClientContext): () => void {
     for (const togli of messe.values()) togli();
   };
 }
-const ALTRUI = "plugin-sidebar-";
+export const eAltrui = (chiave: string): boolean => chiave.startsWith("plugin-sidebar-");
 
 function Icona({ chiave }: { chiave: string }) {
   const v = useSyncExternalStore(ascolta, () => registro().vivi.get(chiave));
