@@ -39,6 +39,16 @@ export default function contribute(client: PluginClientContext) {
   }
   registro().pannelli += 1;
   applica();
+  // Il suggerimento di un altro plugin può arrivare dopo l'avvio.
+  const suggerita = () => (registro() as { iniziale?: unknown }).iniziale;
+  let vista = suggerita();
+  rimozioni.push(
+    ascolta(() => {
+      if (suggerita() === vista) return;
+      vista = suggerita();
+      applica();
+    }),
+  );
   return () => {
     registro().pannelli -= 1;
     avvisa();
