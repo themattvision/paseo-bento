@@ -1,0 +1,7 @@
+{
+  "id": "bento",
+  "name": "Bento",
+  "description": "Turns the plugin list in your sidebar into tiles you can group, resize, collapse and drag.",
+  "media": [],
+  "requirements": { "paseo": ">=0.23.0" }
+}
