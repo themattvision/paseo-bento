@@ -481,4 +481,5 @@ export const nomeDi = ({ id, nome }: { id: string; nome: string }): string =>
   id === "fondo" ? t("bottomBar") : id === "nascosti" ? t("hidden") : nome || t("untitled");
 
 // Il nome di un plugin può essere in un alfabeto diverso da quello dell’interfaccia: si allinea comunque dalla parte giusta.
-export const lato = (): "right" | "left" => (verso() === "rtl" ? "right" : "left");
+// Su iPhone React Native scambia già da solo destra e sinistra.
+export const lato = (): "right" | "left" => (verso() === "rtl" && Platform.OS !== "ios" ? "right" : "left");
