@@ -10,14 +10,23 @@ Each plugin row becomes a tile with the same icon, name and live value. Clicking
 - Move a plugin to the icons at the bottom of the sidebar, or hide it. Hidden plugins keep running.
 - Right-click a tile or a group for its menu. Use the grid icon at the bottom of the sidebar, or the Command Center, to edit everything in place.
 
+## On your phone
+
+Bento works the same way in the Paseo apps for iPhone, iPad and Android.
+
+- Tap a tile to open it. Hold it and let go for its menu, or hold it and move to drag it.
+- Tap the title of a group to collapse or open it.
+- Plugins you send to the bottom appear in the More menu, together with Edit sidebar.
+- Paseo may ask you to allow Bento on that device the first time.
+
 ## Languages
 
-Bento follows the language of Paseo. You can choose another one from the right-click menu or from the plugin settings: Arabic, Chinese (Simplified), English, French, German, Italian, Japanese, Korean, Portuguese (Brazil), Russian and Spanish.
+Bento follows the language of Paseo. You can choose another one from the menu of a tile or from the plugin settings: Arabic, Chinese (Simplified), English, French, German, Italian, Japanese, Korean, Portuguese (Brazil), Russian and Spanish.
 
 ## Data and limits
 
-- The layout and the language are saved in the browser or desktop app where you set them. Bento has no server code, makes no network requests and sends nothing anywhere.
+- The layout and the language are saved on the device where you set them, so your phone and your computer can look different. Bento has no server code, makes no network requests and sends nothing anywhere.
 - To build the tiles, Bento reads the rows that other plugins draw in the sidebar: icon, name and short value.
 - A plugin that draws something other than standard sidebar rows is left as it is.
-- It works in Paseo on the web and on desktop. In the iOS and Android apps the sidebar stays unchanged.
+- It works in Paseo on the web, on desktop and in the iOS and Android apps.
 - Disabling Bento brings back the original rows.

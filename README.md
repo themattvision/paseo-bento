@@ -27,7 +27,7 @@ npm test
 paseo plugin install "$PWD"
 ```
 
-`client/disposizione.ts` is the layout model and geometry, pure and tested. `client/altri.tsx` and `client/web.ts` turn the rows of other plugins into tiles. `client/pannello.tsx` draws the panel, `client/trascinamento.tsx` handles dragging, `client/testi.ts` holds the translations. Code comments are in Italian.
+`client/disposizione.ts` is the layout model and geometry, pure and tested. `client/altri.tsx` turns the rows of other plugins into tiles, reading the page in `client/web.ts` and the React tree of the phone apps in `client/nativo.ts`. `client/pannello.tsx` draws the panel, `client/trascinamento.tsx` handles dragging, `client/testi.ts` holds the translations. Code comments are in Italian.
 
 ## Credits
 

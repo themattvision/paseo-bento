@@ -36,7 +36,7 @@ const en = {
   auto: "Same as Paseo",
   back: "Back",
   closeMenu: "Close menu",
-  help: "Drag tiles and groups to rearrange your sidebar. Right-click a tile to change its size or move it.",
+  help: "Drag tiles and groups to rearrange your sidebar. Right-click a tile, or hold it on your phone, to change its size or move it.",
 };
 type Testi = typeof en;
 export type Chiave = keyof Testi;
@@ -74,7 +74,7 @@ const it: Testi = {
   auto: "Come Paseo",
   back: "Indietro",
   closeMenu: "Chiudi il menu",
-  help: "Trascina plugin e gruppi per sistemare la barra laterale. Col tasto destro su un plugin ne cambi grandezza e posto.",
+  help: "Trascina plugin e gruppi per sistemare la barra laterale. Col tasto destro su un plugin, o tenendolo premuto dal telefono, ne cambi grandezza e posto.",
 };
 const es: Testi = {
   edit: "Editar la barra",
@@ -109,7 +109,7 @@ const es: Testi = {
   auto: "Igual que Paseo",
   back: "Volver",
   closeMenu: "Cerrar el menú",
-  help: "Arrastra plugins y grupos para ordenar la barra lateral. Haz clic derecho en un plugin para cambiar su tamaño o moverlo.",
+  help: "Arrastra plugins y grupos para ordenar la barra lateral. Haz clic derecho en un plugin, o mantenlo pulsado en el móvil, para cambiar su tamaño o moverlo.",
 };
 const de: Testi = {
   edit: "Leiste bearbeiten",
@@ -144,7 +144,7 @@ const de: Testi = {
   auto: "Wie Paseo",
   back: "Zurück",
   closeMenu: "Menü schließen",
-  help: "Ziehe Plugins und Gruppen, um die Seitenleiste zu ordnen. Per Rechtsklick änderst du Größe und Platz eines Plugins.",
+  help: "Ziehe Plugins und Gruppen, um die Seitenleiste zu ordnen. Per Rechtsklick oder langem Druck auf dem Handy änderst du Größe und Platz eines Plugins.",
 };
 const fr: Testi = {
   edit: "Modifier la barre",
@@ -179,7 +179,7 @@ const fr: Testi = {
   auto: "Comme Paseo",
   back: "Retour",
   closeMenu: "Fermer le menu",
-  help: "Glissez les plugins et les groupes pour organiser la barre latérale. Un clic droit sur un plugin change sa taille ou sa place.",
+  help: "Glissez les plugins et les groupes pour organiser la barre latérale. Un clic droit sur un plugin, ou un appui long sur téléphone, change sa taille ou sa place.",
 };
 const ptBR: Testi = {
   edit: "Editar a barra",
@@ -214,7 +214,7 @@ const ptBR: Testi = {
   auto: "Igual ao Paseo",
   back: "Voltar",
   closeMenu: "Fechar o menu",
-  help: "Arraste plugins e grupos para organizar a barra lateral. Clique com o botão direito em um plugin para mudar o tamanho ou movê-lo.",
+  help: "Arraste plugins e grupos para organizar a barra lateral. Clique com o botão direito em um plugin, ou segure-o no celular, para mudar o tamanho ou movê-lo.",
 };
 const ru: Testi = {
   edit: "Настроить панель",
@@ -249,7 +249,7 @@ const ru: Testi = {
   auto: "Как в Paseo",
   back: "Назад",
   closeMenu: "Закрыть меню",
-  help: "Перетаскивайте плагины и группы, чтобы навести порядок. Правый клик по плагину меняет его размер и место.",
+  help: "Перетаскивайте плагины и группы, чтобы навести порядок. Правый клик по плагину, а на телефоне долгое нажатие, меняет его размер и место.",
 };
 const ar: Testi = {
   edit: "تعديل الشريط",
@@ -284,7 +284,7 @@ const ar: Testi = {
   auto: "مثل Paseo",
   back: "رجوع",
   closeMenu: "إغلاق القائمة",
-  help: "اسحب الإضافات والمجموعات لترتيب الشريط الجانبي. انقر بزر الفأرة الأيمن على إضافة لتغيير حجمها أو مكانها.",
+  help: "اسحب الإضافات والمجموعات لترتيب الشريط الجانبي. انقر بزر الفأرة الأيمن على إضافة، أو اضغط عليها مطولًا في الهاتف، لتغيير حجمها أو مكانها.",
 };
 const zhCN: Testi = {
   edit: "编辑侧边栏",
@@ -319,7 +319,7 @@ const zhCN: Testi = {
   auto: "跟随 Paseo",
   back: "返回",
   closeMenu: "关闭菜单",
-  help: "拖动插件和分组来整理侧边栏。右键点击插件可更改尺寸或位置。",
+  help: "拖动插件和分组来整理侧边栏。右键点击插件，或在手机上长按，可更改尺寸或位置。",
 };
 const ja: Testi = {
   edit: "サイドバーを編集",
@@ -354,7 +354,7 @@ const ja: Testi = {
   auto: "Paseo と同じ",
   back: "戻る",
   closeMenu: "メニューを閉じる",
-  help: "プラグインやグループをドラッグして整理できます。右クリックでサイズや場所を変更できます。",
+  help: "プラグインやグループをドラッグして整理できます。右クリック、スマートフォンでは長押しで、サイズや場所を変更できます。",
 };
 const ko: Testi = {
   edit: "사이드바 편집",
@@ -389,7 +389,7 @@ const ko: Testi = {
   auto: "Paseo와 동일",
   back: "뒤로",
   closeMenu: "메뉴 닫기",
-  help: "플러그인과 그룹을 끌어 사이드바를 정리하세요. 마우스 오른쪽 버튼으로 크기와 위치를 바꿀 수 있습니다.",
+  help: "플러그인과 그룹을 끌어 사이드바를 정리하세요. 마우스 오른쪽 버튼이나 휴대폰에서 길게 눌러 크기와 위치를 바꿀 수 있습니다.",
 };
 
 const TUTTE = { ar, de, en, es, fr, it, ja, ko, "pt-BR": ptBR, ru, "zh-CN": zhCN };
