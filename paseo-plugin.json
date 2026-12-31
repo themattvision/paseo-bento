@@ -6,7 +6,8 @@
     "https://cdn.jsdelivr.net/gh/themattvision/paseo-bento@340ea5901da05dcd0f402d34a85ac7ba3b2878d7/assets/trailer-en.mp4",
     "assets/tiles.png",
     "assets/edit.png",
-    "assets/collapsed.png"
+    "assets/collapsed.png",
+    "assets/phone.png"
   ],
   "requirements": {
     "paseo": ">=0.21.1",
