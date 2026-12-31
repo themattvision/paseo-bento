@@ -171,33 +171,30 @@ export function blocca(si: boolean): void {
   const strada = risali();
   const liste = strada.filter((f) => eLista(f) && props(f).scrollEnabled !== false);
   for (const f of liste) imposta(f, { scrollEnabled: false });
-  const mani = strada.flatMap((f) => {
-    const g = props(f).gesture as { toGestureArray?(): { handlerTag: number; config?: { enabled?: boolean } }[] } | undefined;
-    return (g?.toGestureArray?.() ?? []).filter(({ config }) => config?.enabled !== false).map((m) => m.handlerTag);
-  });
-  const altri = (enabled: boolean) => {
-    if (Platform.OS === "ios") {
-      const gesti = TurboModuleRegistry.get("RNGestureHandlerModule") as {
-        updateGestureHandlerConfig?(id: number, c: object): void;
-        flushOperations?(): void;
-      } | null;
-      for (const id of mani) gesti?.updateGestureHandlerConfig?.(id, { enabled });
-      gesti?.flushOperations?.();
-      return;
-    }
-    // Su Android un gesto spento non si riaccende più (difetto della libreria), quindi si dice al sistema che questo
-    // tocco è nostro: gli altri lo lasciano perdere fino a quando il dito si alza.
-    const nodo = (strada.find((f) => f.tag === NATIVA)?.stateNode as { node?: unknown } | undefined)?.node;
-    const { nativeFabricUIManager: fabric } = globalThis as unknown as {
-      nativeFabricUIManager?: { setIsJSResponder(nodo: unknown, si: boolean, blocca: boolean): void };
-    };
-    if (nodo) fabric?.setIsJSResponder(nodo, !enabled, !enabled);
-  };
-  altri(false);
+  prenota(strada, true);
   sblocca = () => {
-    altri(true);
+    prenota(strada, false);
     for (const f of liste) imposta(f, { scrollEnabled: true });
   };
+}
+
+// Dice al sistema che questo tocco è nostro: gli altri gesti, come quello che chiude la barra, lo lasciano perdere fino
+// a quando il dito si alza. Spegnerli e riaccenderli non va: su Android restano spenti, su iPhone perdono le misure.
+function prenota(strada: Fibra[], si: boolean): void {
+  if (Platform.OS === "ios") {
+    const gesti = TurboModuleRegistry.get("RNGestureHandlerModule") as {
+      handleSetJSResponder?(vista: number, blocca: boolean): void;
+      flushOperations?(): void;
+    } | null;
+    if (si) gesti?.handleSetJSResponder?.(0, true);
+    gesti?.flushOperations?.();
+    return;
+  }
+  const nodo = (strada.find((f) => f.tag === NATIVA)?.stateNode as { node?: unknown } | undefined)?.node;
+  const { nativeFabricUIManager: fabric } = globalThis as unknown as {
+    nativeFabricUIManager?: { setIsJSResponder(nodo: unknown, si: boolean, blocca: boolean): void };
+  };
+  if (nodo) fabric?.setIsJSResponder(nodo, si, si);
 }
 
 // La lista che scorre attorno al pannello, con gli stessi nomi del browser.

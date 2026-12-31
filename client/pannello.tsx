@@ -460,7 +460,12 @@ export function Pannello({ theme }: { theme: Tema }) {
   useEffect(() => tastoDestro(radice.current, setMenu), []);
   useAltri(radice);
 
-  const voci = new Map(elencoVoci().map((voce) => [voce.chiave, voce]));
+  // Una voce che adesso non mostra niente, per esempio perché tolta dalla barra nelle impostazioni, non fa una tessera.
+  const voci = new Map(
+    elencoVoci()
+      .filter(({ chiave }) => registro().vivi.has(chiave))
+      .map((voce) => [voce.chiave, voce]),
+  );
   const d = conTutte(leggi(), [...voci.keys()]);
   const inModifica = adesso().modifica === true;
   const { inMano, sollevata, sbirciata = null, casa, senzaFondo } = adesso();

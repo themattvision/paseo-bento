@@ -85,6 +85,7 @@ export function useTrascinamento(radice: RefObject<View | null>, campo: Campo, c
       if (!punto || !mano) return;
       const { chiave, dx, dy } = mano;
       dito.setValue({ x: punto.x - dx, y: punto.y - dy });
+      if (adesso().sollevata) return; // tenuta ferma: può essere solo la richiesta del menu
       const { scatole } = ora.current.campo;
       const fila = riquadroDi(posti.current);
       const nellaFila = scatole.filter(ePosto);
