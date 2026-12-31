@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+import { DISPOSIZIONE, memoria } from "./memoria";
 import { avvisa, elencoVoci, registro, type Misura } from "./posto";
 
 // La mini esiste solo qui: ai plugin si racconta come piccola, i dati da mostrare sono gli stessi.
@@ -22,7 +24,9 @@ export type Disposizione = Contenitore[]; // le ultime due sono sempre FONDO e N
 const posta = (chiave: string, misura: Grandezza = "media"): Posta => ({ chiave, misura });
 const contenitore = (id: string, nome: string, voci: Posta[] = []): Contenitore => ({ id, nome, chiuso: false, voci });
 
-const BASE: Disposizione = [contenitore("plugins", "Plugins"), contenitore(FONDO, ""), contenitore(NASCOSTI, "")];
+// Nell'app del telefono Paseo scrive già «Plugins» sopra la lista.
+const NOME = Platform.OS === "web" ? "Plugins" : "";
+const BASE: Disposizione = [contenitore("plugins", NOME), contenitore(FONDO, ""), contenitore(NASCOSTI, "")];
 
 // La disposizione di partenza. Un altro plugin può suggerirne una sua, scrivendo `iniziale` nel registro comune.
 export function iniziale(): Disposizione {
@@ -30,6 +34,14 @@ export function iniziale(): Disposizione {
 }
 
 export const speciale = (id: string): boolean => id === FONDO || id === NASCOSTI;
+
+// Dove Paseo non ha un fondo, ciò che ci stava torna nell'ultimo contenitore vero.
+export function svuotaFondo(d: Disposizione): Disposizione {
+  const fondo = d.find(({ id }) => id === FONDO)?.voci ?? [];
+  const ultimo = d.filter(({ id }) => !speciale(id)).at(-1);
+  if (fondo.length === 0 || !ultimo) return d;
+  return d.map((c) => (c.id === FONDO ? { ...c, voci: [] } : c === ultimo ? { ...c, voci: [...c.voci, ...fondo] } : c));
+}
 
 // Un plugin nuovo finisce nell'ultimo contenitore vero; uno spento tiene il suo posto per quando torna.
 export function conTutte(d: Disposizione, chiavi: string[]): Disposizione {
@@ -245,10 +257,11 @@ export function campoBarra(
   larghezza: number,
   sbirciata: string | null,
   modo: Modo = "riposo",
+  casa?: string | null, // il contenitore da cui si sta trascinando resta aperto anche se si svuota
 ): Campo {
   const modifica = modo === "modifica";
   const tutti = d.map((c) => ({ c, voci: c.voci.filter(({ chiave }) => note.has(chiave)) }));
-  const visibili = tutti.filter(({ c, voci }) => !speciale(c.id) && (modifica || voci.length > 0));
+  const visibili = tutti.filter(({ c, voci }) => !speciale(c.id) && (modifica || voci.length > 0 || c.id === casa));
   const scatole: Scatola[] = [];
   let y = modifica ? COMANDI : 0;
   const linguette = (fila: { id: string; parte: Scatola["parte"]; voci: Posta[] }[]) => {
@@ -289,7 +302,7 @@ export function campoBarra(
     ]);
     // Il contenuto sta sotto la fila, che così non si sposta mentre ci si lascia dentro qualcosa.
     for (const { c, voci } of modifica ? zone : []) {
-      if (voci.length === 0) continue;
+      if (voci.length === 0 && c.id !== casa) continue;
       const icone = voci.map((v) => ({ ...v, misura: "piccola" as const }));
       const s = piena(c, icone, "sbirciata", 0, y + SPAZIO, larghezza, TITOLO);
       scatole.push(s);
@@ -303,10 +316,7 @@ export function campoBarra(
 export const nelPunto = (r: { x: number; y: number; w: number; h: number }, x: number, y: number, bordo = 0): boolean =>
   x >= r.x - bordo && x <= r.x + r.w + bordo && y >= r.y - bordo && y <= r.y + r.h + bordo;
 
-// --- Memoria del browser: la scelta vale per questo dispositivo, come l'ordine dei plugin in Paseo.
-const MEMORIA = "paseo-pannello-v2";
-const memoria = (globalThis as { localStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void } })
-  .localStorage;
+// --- Memoria: la scelta vale per questo dispositivo, come l'ordine dei plugin in Paseo.
 const MISURE = Object.keys(QUOTE);
 
 export function valida(letta: unknown): Disposizione | null {
@@ -330,17 +340,24 @@ interface Vivissimo {
   provvisoria?: Disposizione | null; // com'è mentre si trascina
   inMano?: string | null; // cosa è sollevato: «tessera:chiave» o «scatola:id», i nomi possono coincidere
   sbirciata?: string | null; // la linguetta aperta col mouse
+  casa?: string | null; // da quale contenitore viene la tessera in mano
+  sollevata?: boolean; // tenuta premuta col dito ma non ancora mossa
+  senzaFondo?: boolean; // questa versione di Paseo non ha icone in fondo alla barra
   modifica?: boolean; // si stanno sistemando i contenitori
 }
 export const adesso = (): Vivissimo => registro() as Vivissimo;
 
 export function leggi(): Disposizione {
+  return adesso().senzaFondo ? svuotaFondo(letta()) : letta();
+}
+
+function letta(): Disposizione {
   const r = registro();
   const { provvisoria } = adesso();
   if (provvisoria) return provvisoria;
   if (r.disposizione) return r.disposizione as Disposizione;
   try {
-    r.disposizione = valida(JSON.parse(memoria?.getItem(MEMORIA) ?? "null"));
+    r.disposizione = valida(JSON.parse(memoria?.getItem(DISPOSIZIONE) ?? "null"));
   } catch {
     // Memoria illeggibile: si riparte da quella iniziale.
   }
@@ -387,13 +404,14 @@ export function prova(d: Disposizione, inMano: string): void {
 export function salva(d: Disposizione): void {
   adesso().provvisoria = null;
   adesso().inMano = null;
+  adesso().casa = null;
   const completa = conTutte(
     d,
     elencoVoci().map(({ chiave }) => chiave),
   );
   registro().disposizione = completa;
   try {
-    memoria?.setItem(MEMORIA, JSON.stringify(completa));
+    memoria?.setItem(DISPOSIZIONE, JSON.stringify(completa));
   } catch {
     // Memoria del browser piena o vietata: la scelta vale fino alla chiusura.
   }

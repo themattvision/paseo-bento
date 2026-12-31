@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-mock.module("react-native", { namedExports: { Platform: { OS: "web" } } });
+mock.module("react-native", { namedExports: { Platform: { OS: "web" }, TurboModuleRegistry: {} } });
 mock.module("@getpaseo/plugin/client/ui", { namedExports: { SidebarRow: () => null, SidebarFooterIcon: () => null } });
 const { aggiungiVoce, avvisa, elencoVoci, registro } = await import("../client/posto");
 

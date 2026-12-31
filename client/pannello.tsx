@@ -1,7 +1,7 @@
 import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
 import { useTranslation } from "@getpaseo/plugin/client";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { Animated, Pressable, Text, View } from "react-native";
+import { Animated, Platform, Pressable, Text, View } from "react-native";
 import {
   adesso,
   aggiungi,
@@ -33,8 +33,9 @@ import { eAltrui, useAltri } from "./altri";
 import { Menu, nuovoId, type Punto } from "./menu";
 import { useFermo, useMolla } from "./moto";
 import { ascolta, elencoVoci, registro, type Voce } from "./posto";
+import { Sonda } from "./nativo";
 import { Squircle } from "./squircle";
-import { Comparsa, Svanisce, Tessera, velo, type Tema } from "./tessera";
+import { Comparsa, Svanisce, tenuta, Tessera, velo, type Tema } from "./tessera";
 import { Cassa, InMano, Presa, SUL_POSTO, useTrascinamento, type Trascinamento } from "./trascinamento";
 import { lato, messaggi, nomeDi, t, verso, type Chiave } from "./testi";
 import { fondoDi, riquadroDi, segui, tastoDestro } from "./web";
@@ -66,15 +67,18 @@ function Griglia({ s, voci, tema, fermo, subito, g, apriMenu }: Comune & { s: Sc
     [],
   );
   const riquadri = conAperta(s.voci, larghezza, inMano ? null : aperta);
+  // Il dito resta legato alla tessera da cui è partito: finché non lascia, quella resta qui anche se è già altrove.
+  const { presa } = g;
+  const partita = presa && adesso().casa === s.id && !s.voci.some(({ chiave }) => chiave === presa.chiave) ? [presa] : [];
   return (
     <View ref={nodo} collapsable={false} style={{ flex: 1 }}>
-      {s.voci.map(({ chiave, misura }, i) => {
+      {[...s.voci, ...partita].map(({ chiave, misura }, i) => {
         const voce = voci.get(chiave);
-        const riquadro = riquadri[i];
-        if (!voce || !riquadro) return null;
+        const riquadro = riquadri[i] ?? { chiave, x: 0, y: 0, w: 0, h: 0 };
+        if (!voce) return null;
         const vivo = registro().vivi.get(chiave);
         return (
-          <Presa key={chiave} chi={chiave} gesto={g.tessera} style={SUL_POSTO}>
+          <Presa key={chiave} chi={chiave} gesto={g.tessera} apriMenu={apriMenu} style={SUL_POSTO}>
             <Tessera
               voce={voce}
               vivo={vivo}
@@ -84,6 +88,7 @@ function Griglia({ s, voci, tema, fermo, subito, g, apriMenu }: Comune & { s: Sc
               fermo={fermo}
               subito={subito}
               fantasma={inMano === `tessera:${chiave}`}
+              via={i >= s.voci.length}
               onPress={
                 adesso().modifica
                   ? ({ currentTarget }: { currentTarget: unknown }) => {
@@ -106,7 +111,7 @@ const apriChiudi = (c: Contenitore) => {
 };
 
 // Il titolo mentre si modifica: si prende dai puntini, si scrive, si toglie.
-function TestaInModifica({ c, tema, g }: { c: Contenitore; tema: Tema; g: Trascinamento }) {
+function TestaInModifica({ c, tema, g, apriMenu }: Pick<Comune, "tema" | "g" | "apriMenu"> & { c: Contenitore }) {
   const { foreground, foregroundMuted } = tema.colors;
   const [scrive, setScrive] = useState(false);
   if (speciale(c.id)) {
@@ -118,7 +123,7 @@ function TestaInModifica({ c, tema, g }: { c: Contenitore; tema: Tema; g: Trasci
   }
   return (
     <View style={{ height: 24, flexDirection: "row", alignItems: "center", gap: 4 }}>
-      <Presa chi={c.id} gesto={g.contenitore} style={{ width: 24, height: 24, cursor: "grab" }}>
+      <Presa chi={c.id} gesto={g.contenitore} apriMenu={apriMenu} style={{ width: 24, height: 24, cursor: "grab" }}>
         <View
           accessibilityLabel={`${t("drag")} ${c.nome}`}
           style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
@@ -241,7 +246,7 @@ function Posti({
   return (
     <>
       {/* Nascosto davvero, altrimenti copre le tessere e il mouse non le prende. */}
-      <Animated.View style={{ height: y, visibility: "hidden" } as { height: Animated.Value }} />
+      <Animated.View pointerEvents="none" style={{ height: y, visibility: "hidden" } as { height: Animated.Value }} />
       <View
         ref={g.posti}
         style={{ ...APPESA, bottom: 0, height: 40, paddingVertical: SPAZIO, gap: SPAZIO, backgroundColor: fondo }}
@@ -253,7 +258,12 @@ function Posti({
     </>
   );
 }
-const APPESA = { position: "sticky" as "relative", zIndex: 1, flexDirection: "row" } as const;
+// Nell'app del telefono scorre tutta la barra, quindi non c'è un bordo a cui restare attaccati.
+const APPESA = {
+  position: Platform.OS === "web" ? ("sticky" as "relative") : "relative",
+  zIndex: 1,
+  flexDirection: "row",
+} as const;
 
 // In cima mentre si modifica.
 function Comandi({ tema, fondo }: { tema: Tema; fondo: string }) {
@@ -301,7 +311,7 @@ function Comandi({ tema, fondo }: { tema: Tema; fondo: string }) {
 }
 
 function Riquadro({ s, c, ...comune }: Comune & { s: Scatola; c: Contenitore }) {
-  const { tema, fermo, subito, g } = comune;
+  const { tema, fermo, subito, g, apriMenu } = comune;
   const { foreground, foregroundMuted, surface0 } = tema.colors;
   const chiusa = s.parte === "chiusa";
   const accesa = chiusa && adesso().sbirciata === c.id;
@@ -321,12 +331,13 @@ function Riquadro({ s, c, ...comune }: Comune & { s: Scatola; c: Contenitore }) 
       >
         <Comparsa key={s.parte} fermo={fermo}>
           {chiusa ? (
-            <Presa chi={c.id} gesto={g.contenitore} style={{ flex: 1 }}>
+            <Presa chi={c.id} gesto={g.contenitore} apriMenu={apriMenu} style={{ flex: 1 }}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${c.nome || t("untitled")}, ${t("keepOpen")}`}
                 accessibilityState={{ expanded: accesa }}
                 onPress={() => apriChiudi(c)}
+                {...tenuta}
                 style={{
                   flex: 1,
                   flexDirection: "row",
@@ -358,15 +369,16 @@ function Riquadro({ s, c, ...comune }: Comune & { s: Scatola; c: Contenitore }) 
             <View style={{ flex: 1, padding: BORDO }}>
               {adesso().modifica ? (
                 <Comparsa fermo={fermo} alto={TITOLO}>
-                  <TestaInModifica c={c} tema={tema} g={g} />
+                  <TestaInModifica c={c} tema={tema} g={g} apriMenu={apriMenu} />
                 </Comparsa>
               ) : c.nome && s.parte === "aperta" ? (
-                <Presa chi={c.id} gesto={g.contenitore} style={{ height: 24, marginBottom: 4 }}>
+                <Presa chi={c.id} gesto={g.contenitore} apriMenu={apriMenu} style={{ height: 24, marginBottom: 4 }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${c.nome}, ${t("collapse")}`}
                     accessibilityState={{ expanded: true }}
                     onPress={() => apriChiudi(c)}
+                    {...tenuta}
                     style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 4 }}
                   >
                     <Text numberOfLines={1} style={{ ...testo, flex: 1, textAlign: lato() }}>
@@ -451,8 +463,10 @@ export function Pannello({ theme }: { theme: Tema }) {
   const voci = new Map(elencoVoci().map((voce) => [voce.chiave, voce]));
   const d = conTutte(leggi(), [...voci.keys()]);
   const inModifica = adesso().modifica === true;
-  const modo = inModifica ? "modifica" : adesso().inMano?.startsWith("tessera:") ? "zone" : "riposo";
-  const campo = campoBarra(d, new Set(voci.keys()), larghezza, adesso().sbirciata ?? null, modo);
+  const { inMano, sollevata, sbirciata = null, casa, senzaFondo } = adesso();
+  const modo = inModifica ? "modifica" : inMano?.startsWith("tessera:") && !sollevata ? "zone" : "riposo";
+  const offerti = senzaFondo ? d.filter(({ id }) => id !== FONDO) : d;
+  const campo = campoBarra(offerti, new Set(voci.keys()), larghezza, sbirciata, modo, casa);
   const g = useTrascinamento(radice, campo, d);
   useSbircia(radice, campo);
   const height = useMolla(campo.altezza, subito || fermo);
@@ -470,6 +484,7 @@ export function Pannello({ theme }: { theme: Tema }) {
       onLayout={({ nativeEvent }) => setLarghezza(Math.round(nativeEvent.layout.width))}
       style={{ direction: verso(), marginHorizontal: 8, marginBottom: 8, height }}
     >
+      <Sonda />
       {larghezza > 0 ? (
         <>
           {campo.scatole.filter((s) => !zona(s)).map(riquadro)}

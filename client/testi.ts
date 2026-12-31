@@ -1,4 +1,6 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
+import { I18nManager } from "react-native";
+import { DI_PASEO, LINGUA, memoria } from "./memoria";
 import { avvisa } from "./posto";
 
 const en = {
@@ -409,23 +411,19 @@ export const LINGUE: { lingua: Lingua; nome: string }[] = [
 // Per i titoli che disegna Paseo, che seguono la sua lingua.
 export const messaggi = defineTranslations({ resources: TUTTE });
 
-interface Memoria {
-  getItem(k: string): string | null;
-  setItem(k: string, v: string): void;
-  removeItem(k: string): void;
-}
-const { localStorage: memoria, navigator } = globalThis as {
-  localStorage?: Memoria;
-  navigator?: { languages?: readonly string[] };
-};
-const MEMORIA = "paseo-bento-language";
+// Nel telefono la lingua arriva come «it_IT».
+const { navigator } = globalThis as { navigator?: { languages?: readonly string[] } };
+const delDispositivo = (): readonly string[] =>
+  navigator?.languages ?? [I18nManager.getConstants().localeIdentifier?.replaceAll("_", "-") ?? ""];
+
 const nota = (l: unknown): Lingua | null => (typeof l === "string" && l in TUTTE ? (l as Lingua) : null);
 
 let scelta: Lingua | null | undefined;
+export const rileggiLingua = (): void => void (scelta = undefined);
 export function linguaScelta(): Lingua | null {
   if (scelta === undefined) {
     try {
-      scelta = nota(memoria?.getItem(MEMORIA));
+      scelta = nota(memoria?.getItem(LINGUA));
     } catch {
       scelta = null;
     }
@@ -435,8 +433,8 @@ export function linguaScelta(): Lingua | null {
 export function scegliLingua(lingua: Lingua | null): void {
   scelta = lingua;
   try {
-    if (lingua) memoria?.setItem(MEMORIA, lingua);
-    else memoria?.removeItem(MEMORIA);
+    if (lingua) memoria?.setItem(LINGUA, lingua);
+    else memoria?.removeItem(LINGUA);
   } catch {
     // Memoria del browser vietata: vale fino alla chiusura.
   }
@@ -456,14 +454,14 @@ export const ascoltaPaseo = (leggi: () => string): void => void (diPaseo = leggi
 
 function daSistema(): boolean {
   try {
-    const { language } = JSON.parse(memoria?.getItem("@paseo:app-settings") ?? "{}") as { language?: string };
+    const { language } = JSON.parse(memoria?.getItem(DI_PASEO) ?? "{}") as { language?: string };
     return (language ?? "system") === "system";
   } catch {
     return false;
   }
 }
 
-export const lingua = (): Lingua => linguaScelta() ?? automatica(diPaseo(), daSistema(), navigator?.languages ?? []);
+export const lingua = (): Lingua => linguaScelta() ?? automatica(diPaseo(), daSistema(), delDispositivo());
 export const t = (chiave: Chiave): string => TUTTE[lingua()][chiave];
 export const verso = (): "rtl" | "ltr" => (lingua() === "ar" ? "rtl" : "ltr");
 

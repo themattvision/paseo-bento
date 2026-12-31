@@ -1,13 +1,13 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { SidebarFooterIcon } from "@getpaseo/plugin/client/ui";
 import { useSyncExternalStore } from "react";
-import { Platform } from "react-native";
 import { iconeInFondo } from "./client/altri";
 import { adesso, applica, modifica } from "./client/disposizione";
 import { Impostazioni } from "./client/impostazioni";
+import { carica } from "./client/memoria";
 import { Pannello } from "./client/pannello";
 import { ascolta, avvisa, registro } from "./client/posto";
-import { ascoltaPaseo, messaggi, t } from "./client/testi";
+import { ascoltaPaseo, messaggi, rileggiLingua, t } from "./client/testi";
 
 const ID = "edit";
 const cambia = () => modifica(!adesso().modifica);
@@ -18,8 +18,6 @@ function Icona() {
 }
 
 export default function contribute(client: PluginClientContext) {
-  // Bento lavora sulla barra laterale del web e del computer. Nell'app nativa del telefono restano le righe di Paseo.
-  if (Platform.OS !== "web") return () => {};
   ascoltaPaseo(() => client.i18n.locale);
   const rimozioni = [
     client.addSettingsScreen({ id: "settings", title: "Bento", icon: "LayoutGrid", Component: Impostazioni }),
@@ -37,8 +35,14 @@ export default function contribute(client: PluginClientContext) {
   if (client.addSidebarFooterIcon) {
     rimozioni.push(client.addSidebarFooterIcon({ id: ID, title: messaggi.message("edit"), Component: Icona }));
   }
+  adesso().senzaFondo = !client.addSidebarFooterIcon;
   registro().pannelli += 1;
   applica();
+  carica(() => {
+    registro().disposizione = null;
+    rileggiLingua();
+    applica();
+  });
   // Il suggerimento di un altro plugin può arrivare dopo l'avvio.
   const suggerita = () => (registro() as { iniziale?: unknown }).iniziale;
   let vista = suggerita();

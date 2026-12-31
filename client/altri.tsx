@@ -9,7 +9,7 @@ import { DisegnoHtml, righeAltrui, type Riga } from "./web";
 // montata, e diventa una tessera: stessa icona, stesso nome, stesso dato. Il clic arriva alla riga vera.
 export function useAltri(radice: RefObject<View | null>): void {
   useEffect(() => {
-    const note = new Map<string, { voce: Voce; firma: string }>();
+    const note = new Map<string, { voce: Voce; riga: Riga }>();
     const smetti = righeAltrui(radice.current, (righe) => {
       const r = registro();
       let cambiato = false;
@@ -23,11 +23,10 @@ export function useAltri(radice: RefObject<View | null>): void {
       }
       for (const riga of righe) {
         const prima = note.get(riga.chiave);
-        const firma = [riga.nome, riga.dato, riga.attiva, riga.disegno].join("\n");
-        if (prima?.firma === firma) continue;
+        if (prima && UGUALI.every((campo) => prima.riga[campo] === riga[campo])) continue;
         if (prima) r.voci.delete(prima.voce);
         const voce: Voce = { chiave: riga.chiave, nome: riga.nome, icona: "Puzzle", cosa: "" };
-        note.set(riga.chiave, { voce, firma });
+        note.set(riga.chiave, { voce, riga });
         r.voci.add(voce);
         r.vivi.set(riga.chiave, vivo(riga));
         cambiato = true;
@@ -45,8 +44,16 @@ export function useAltri(radice: RefObject<View | null>): void {
   }, [radice]);
 }
 
+const UGUALI = ["nome", "dato", "attiva", "disegno"] as const;
+
+const icona = (Disegno: Riga["disegno"]): Vivo["icon"] => {
+  if (!Disegno) return "Puzzle";
+  if (typeof Disegno !== "string") return (props: { size: number; color: string }) => <Disegno {...props} />;
+  return (props: { size: number; color: string }) => <DisegnoHtml html={Disegno} {...props} />;
+};
+
 const vivo = ({ nome, dato, attiva, disegno, premi }: Riga): Vivo => ({
-  icon: disegno ? (props: { size: number; color: string }) => <DisegnoHtml html={disegno} {...props} /> : "Puzzle",
+  icon: icona(disegno),
   label: nome,
   active: attiva,
   onPress: premi,

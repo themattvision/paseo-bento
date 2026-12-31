@@ -1,8 +1,11 @@
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { Platform } from "react-native";
+import { righeNative, scorrevoleNativo } from "./nativo";
 
-interface Nodo {
+interface Rettangolo {
   getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+}
+interface Nodo extends Rettangolo {
   closest(selettore: string): (Nodo & { dataset: Record<string, string | undefined> }) | null;
 }
 interface Dito {
@@ -21,7 +24,7 @@ interface Ascoltabile {
 
 // Posizione a schermo, subito e senza attese: serve mentre si trascina.
 export function riquadroDi(nodo: unknown): { left: number; top: number; width: number; height: number } | null {
-  return Platform.OS === "web" && nodo ? (nodo as Nodo).getBoundingClientRect() : null;
+  return (nodo as Nodo | null)?.getBoundingClientRect?.() ?? null;
 }
 
 // Il primo contenitore che scorre attorno a un nodo. Paseo dà al pannello al massimo metà della barra laterale.
@@ -31,8 +34,8 @@ interface Scorrevole extends Nodo {
   clientHeight: number;
   scrollTop: number;
 }
-export function scorrevole(nodo: unknown): Scorrevole | null {
-  if (Platform.OS !== "web") return null;
+export function scorrevole(nodo: unknown): (Rettangolo & { scrollTop: number }) | null {
+  if (Platform.OS !== "web") return scorrevoleNativo();
   let s = (nodo as Scorrevole | null)?.parentElement ?? null;
   const { getComputedStyle } = globalThis as unknown as { getComputedStyle(n: unknown): { overflowY: string } };
   while (s && !(s.scrollHeight > s.clientHeight && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
@@ -41,7 +44,8 @@ export function scorrevole(nodo: unknown): Scorrevole | null {
 
 // Il colore vero dietro un nodo: la barra laterale cambia fondo fra computer e telefono, e il tema non lo dice.
 export function fondoDi(nodo: unknown, riserva: string): string {
-  if (Platform.OS !== "web") return riserva;
+  // Nell'app del telefono scorre tutta la barra e niente resta appeso, quindi non c'è niente da coprire.
+  if (Platform.OS !== "web") return "transparent";
   const { getComputedStyle } = globalThis as unknown as { getComputedStyle(n: unknown): { backgroundColor: string } };
   for (let n = nodo as Scorrevole | null; n; n = n.parentElement) {
     const { backgroundColor } = getComputedStyle(n);
@@ -238,7 +242,7 @@ export interface Riga {
   nome: string;
   dato: string;
   attiva: boolean;
-  disegno: string; // l'icona, già disegnata nella pagina
+  disegno: string | ComponentType<{ size: number; color: string }>; // l'icona, già disegnata nella pagina
   premi(): void;
 }
 interface Elemento extends Nodo {
@@ -282,21 +286,38 @@ const VISIBILE = {
   transform: "",
 };
 
+const COSA = {
+  childList: true,
+  characterData: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["aria-label", "aria-selected", "data-testid", "src"],
+};
+
 export function righeAltrui(nodo: unknown, dai: (righe: Riga[]) => void): () => void {
-  if (Platform.OS !== "web" || !nodo) return () => {};
+  if (Platform.OS !== "web") return righeNative(dai);
+  if (!nodo) return () => {};
   const mio = nodo as Elemento;
   const pagina = globalThis as unknown as {
     document: { querySelector(s: string): Elemento | null };
     MutationObserver: new (f: (m: { target: unknown }[]) => void) => Osservatore;
   };
-  // Il gruppo è l'elemento che tiene, uno accanto all'altro, le voci di tutti i plugin.
-  let voce = mio;
-  while (voce.parentElement && [...voce.parentElement.children].length < 2) voce = voce.parentElement;
-  const gruppo = voce.parentElement;
-  if (!gruppo) return () => {};
   const nascoste = new Set<Elemento>();
+  let gruppo: Elemento | null = null;
+  // Il gruppo è l'elemento che tiene, uno accanto all'altro, le voci di tutti i plugin. Si ricerca ogni volta: se Bento
+  // si accende per primo e gli altri arrivano dopo, all'inizio non c'è ancora.
+  const cercaGruppo = () => {
+    let voce = mio;
+    while (voce.parentElement && [...voce.parentElement.children].length < 2) voce = voce.parentElement;
+    if (voce.parentElement === gruppo) return;
+    gruppo = voce.parentElement;
+    osserva.disconnect();
+    if (gruppo) osserva.observe(gruppo, COSA);
+  };
 
   const leggi = () => {
+    cercaGruppo();
+    if (!gruppo) return;
     const righe: Riga[] = [];
     for (const blocco of gruppo.children) {
       if (blocco.contains(mio)) continue;
@@ -341,13 +362,6 @@ export function righeAltrui(nodo: unknown, dai: (righe: Riga[]) => void): () => 
     if (mosse.every(({ target }) => mio.contains(target))) return;
     clearTimeout(attesa);
     attesa = setTimeout(leggi, 30);
-  });
-  osserva.observe(gruppo, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["aria-label", "aria-selected", "data-testid", "src"],
   });
   leggi();
   return () => {

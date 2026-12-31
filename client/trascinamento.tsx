@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Animated, View } from "react-native";
+import { Animated, Platform, View, type GestureResponderEvent } from "react-native";
 import {
   adesso,
   COMANDI,
@@ -19,10 +19,11 @@ import {
   type Grandezza,
   type Scatola,
 } from "./disposizione";
-import { nuovoId } from "./menu";
+import { nuovoId, type Punto } from "./menu";
 import { useMolla } from "./moto";
-import { registro, type Voce } from "./posto";
-import { Tessera, type Tema } from "./tessera";
+import { blocca } from "./nativo";
+import { avvisa, registro, type Voce } from "./posto";
+import { TENUTO, Tessera, type Tema } from "./tessera";
 import { t } from "./testi";
 import { riquadroDi, scorrevole, trascina } from "./web";
 
@@ -30,7 +31,7 @@ import { riquadroDi, scorrevole, trascina } from "./web";
 
 const VICINO = 32;
 
-interface Presa {
+export interface Presa {
   chiave: string;
   misura: Grandezza;
   w: number;
@@ -53,6 +54,7 @@ export interface Trascinamento {
   contenitore: Gesto;
 }
 export interface Gesto {
+  cosa: "chiave" | "contenitore"; // di chi è il menu che si apre tenendo premuto
   prendi(chi: string, x: number, y: number): void;
   muovi(x: number, y: number): void;
   lascia(): void;
@@ -154,6 +156,7 @@ export function useTrascinamento(radice: RefObject<View | null>, campo: Campo, c
 
     gesti.current = {
       tessera: {
+        cosa: "chiave",
         prendi(chiave, x, y) {
           const punto = locale(x, y);
           const casa = ora.current.campo.scatole.find((s) => s.griglia && s.voci.some((v) => v.chiave === chiave));
@@ -165,6 +168,7 @@ export function useTrascinamento(radice: RefObject<View | null>, campo: Campo, c
           const dx = Math.min(Math.max(punto.x - casa.griglia.x - r.x, 8), r.w - 8);
           mano = { chiave, misura: voce.misura, w: r.w, h: r.h, dx, dy: punto.y - casa.griglia.y - r.y };
           setPresa(mano);
+          adesso().casa = casa.id;
           prova(ora.current.completa, `tessera:${chiave}`);
           segue = corsa(muoviTessera);
           segue(x, y);
@@ -183,6 +187,7 @@ export function useTrascinamento(radice: RefObject<View | null>, campo: Campo, c
         },
       },
       contenitore: {
+        cosa: "contenitore",
         prendi(id, x, y) {
           const punto = locale(x, y);
           const s = ora.current.campo.scatole.find((s) => s.id === id && s.parte !== "sbirciata");
@@ -207,7 +212,14 @@ export function useTrascinamento(radice: RefObject<View | null>, campo: Campo, c
 }
 
 // Afferra ciò che contiene. Il gesto segue la finestra, perché la cosa trascinata cambia posto strada facendo.
-export function Presa({ chi, gesto, style, children }: { chi: string; gesto: Gesto; style?: object; children: ReactNode }) {
+interface PropsPresa {
+  chi: string;
+  gesto: Gesto;
+  apriMenu(punto: Punto): void;
+  style?: object;
+  children: ReactNode;
+}
+function PresaWeb({ chi, gesto, style, children }: PropsPresa) {
   const nodo = useRef<View>(null);
   useEffect(() => trascina(nodo.current, { ...gesto, prendi: (x, y) => gesto.prendi(chi, x, y) }), [chi, gesto]);
   return (
@@ -216,7 +228,70 @@ export function Presa({ chi, gesto, style, children }: { chi: string; gesto: Ges
     </View>
   );
 }
-export const SUL_POSTO = { position: "absolute", left: 0, top: 0 } as const;
+
+// Col dito: un tocco preme, tenendo premuto la cosa si solleva. Se poi ci si muove si trascina, se si lascia si apre il
+// menu. Prima di sollevarla il dito fa scorrere la lista come sempre.
+const FERMO = 8;
+function PresaNativa({ chi, gesto, apriMenu, style, children }: PropsPresa) {
+  const dito = useRef({ x: 0, y: 0, presa: false, attesa: undefined as ReturnType<typeof setTimeout> | undefined }).current;
+  const fine = (scelto: boolean) => {
+    clearTimeout(dito.attesa);
+    if (!dito.presa) return;
+    dito.presa = false;
+    const ferma = adesso().sollevata === true;
+    adesso().sollevata = false;
+    blocca(false);
+    gesto.lascia();
+    if (ferma && scelto) apriMenu({ x: dito.x, y: dito.y, [gesto.cosa]: chi });
+  };
+  const lontano = ({ pageX, pageY }: GestureResponderEvent["nativeEvent"]) =>
+    Math.hypot(pageX - dito.x, pageY - dito.y) > FERMO;
+  useEffect(() => () => fine(false), []); // se sparisce mentre è in mano, la barra torna libera
+  return (
+    <View
+      collapsable={false}
+      style={style}
+      onTouchStart={({ nativeEvent }) => {
+        fine(false);
+        if (nativeEvent.touches.length > 1) return;
+        dito.x = nativeEvent.pageX;
+        dito.y = nativeEvent.pageY;
+        dito.attesa = setTimeout(() => {
+          dito.presa = true;
+          adesso().sollevata = true;
+          blocca(true);
+          gesto.prendi(chi, dito.x, dito.y);
+        }, TENUTO);
+      }}
+      onTouchMove={({ nativeEvent }) => {
+        if (!dito.presa) {
+          if (lontano(nativeEvent)) clearTimeout(dito.attesa);
+          return;
+        }
+        if (adesso().sollevata) {
+          if (!lontano(nativeEvent)) return;
+          adesso().sollevata = false;
+          avvisa();
+        }
+        gesto.muovi(nativeEvent.pageX, nativeEvent.pageY);
+      }}
+      onTouchEnd={() => fine(true)}
+      onTouchCancel={() => fine(false)}
+      // Appena si muove, il dito è solo suo: la tessera sotto non si preme e gli altri gesti si fermano.
+      onMoveShouldSetResponderCapture={() => dito.presa}
+      onResponderGrant={() => true}
+      onResponderTerminationRequest={() => false}
+    >
+      {children}
+    </View>
+  );
+}
+export const Presa = Platform.OS === "web" ? PresaWeb : PresaNativa;
+// Nel telefono i lettori di schermo saltano ciò che sta in un elemento senza misura, quindi lì copre tutta la griglia.
+export const SUL_POSTO =
+  Platform.OS === "web"
+    ? ({ position: "absolute", left: 0, top: 0 } as const)
+    : ({ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, pointerEvents: "box-none" } as const);
 
 // Il riquadro di un contenitore: scivola al suo posto, oppure sta in mano a chi lo trascina.
 export function Cassa({

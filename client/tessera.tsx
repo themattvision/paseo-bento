@@ -1,7 +1,7 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Animated, Pressable, Text, View } from "react-native";
+import { Animated, Platform, Pressable, Text, View } from "react-native";
 import type { Grandezza, Riquadro } from "./disposizione";
 import { useMolla } from "./moto";
 import type { Vivo, Voce } from "./posto";
@@ -19,6 +19,10 @@ export function velo(colore: string, alfa: number): string {
     : /^rgba?\((\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(colore)?.slice(1, 4);
   return rgb ? `rgba(${rgb.join(", ")}, ${alfa})` : colore;
 }
+
+// Col dito, tenere premuto solleva la cosa o ne apre il menu: quando si lascia non deve anche premerla.
+export const TENUTO = 320;
+export const tenuta = Platform.OS === "web" ? {} : { delayLongPress: TENUTO, onLongPress: () => {} };
 
 type Disegno = ComponentType<{ size: number; color: string }>;
 
@@ -193,9 +197,10 @@ export function Tessera(props: {
   subito: boolean; // la larghezza della barra sta cambiando: niente inseguimento
   scelta?: boolean;
   fantasma?: boolean;
+  via?: boolean; // è già altrove, ma il dito che la trascina è partito da qui
   onPress?: ((evento: never) => void) | undefined;
 }) {
-  const { voce, vivo, misura, riquadro, tema, fermo, scelta = false, fantasma = false } = props;
+  const { voce, vivo, misura, riquadro, tema, fermo, scelta = false, fantasma = false, via = false } = props;
   const subito = props.subito || fermo;
   const [sopra, setSopra] = useState(false);
   const left = useMolla(riquadro.x, subito);
@@ -212,7 +217,7 @@ export function Tessera(props: {
   const barra = misura !== "grande" && vivo?.livello !== undefined;
 
   return (
-    <Animated.View style={{ position: "absolute", left, top, width, height, opacity: fantasma ? 0.25 : 1 }}>
+    <Animated.View style={{ position: "absolute", left, top, width, height, opacity: via ? 0 : fantasma ? 0.25 : 1 }}>
       <Pressable
         ref={nodo}
         testID={`tessera-${voce.chiave}`}
@@ -236,6 +241,7 @@ export function Tessera(props: {
         }}
         onPressIn={nascondiSpiegazione}
         onPress={props.onPress as never}
+        {...tenuta}
         style={{ flex: 1 }}
       >
         {({ pressed }) => (

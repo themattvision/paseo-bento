@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
+mock.module("react-native", { namedExports: { Platform: { OS: "web" }, TurboModuleRegistry: {}, I18nManager: {} } });
 mock.module("@getpaseo/plugin/client", {
   namedExports: { defineTranslations: ({ resources }: { resources: unknown }) => resources },
 });

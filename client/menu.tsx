@@ -1,6 +1,6 @@
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Dimensions, Easing, Modal, Pressable, Text, View } from "react-native";
+import { Animated, Dimensions, Easing, Modal, Platform, Pressable, Text, View } from "react-native";
 import {
   adesso,
   aggiungi,
@@ -41,6 +41,7 @@ export interface Punto {
 
 export const nuovoId = (): string => `c${Date.now().toString(36)}`;
 const LARGO = 272;
+const RIGA = Platform.OS === "web" ? 32 : 44; // il dito vuole più spazio del mouse
 
 function Voce({
   nome,
@@ -64,7 +65,7 @@ function Voce({
       onHoverOut={() => setSopra(false)}
       onPress={onPress}
       style={({ pressed }) => ({
-        height: 32,
+        height: RIGA,
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
@@ -293,13 +294,15 @@ export function Menu({ punto, chiudi, tema }: { punto: Punto; chiudi(): void; te
                       manda(id, aggiungi(d, id, t("newGroup")));
                     }}
                   />
-                  <Voce
-                    nome={t("bottomBar")}
-                    icona="PanelBottom"
-                    segno={casa.id === FONDO}
-                    tema={tema}
-                    onPress={() => manda(FONDO)}
-                  />
+                  {adesso().senzaFondo ? null : (
+                    <Voce
+                      nome={t("bottomBar")}
+                      icona="PanelBottom"
+                      segno={casa.id === FONDO}
+                      tema={tema}
+                      onPress={() => manda(FONDO)}
+                    />
+                  )}
                   <Voce
                     nome={t("hide")}
                     icona="EyeOff"
