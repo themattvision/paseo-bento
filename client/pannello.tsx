@@ -468,8 +468,8 @@ export function Pannello({ theme }: { theme: Tema }) {
   );
   const d = conTutte(leggi(), [...voci.keys()]);
   const inModifica = adesso().modifica === true;
-  const { inMano, sollevata, sbirciata = null, casa, senzaFondo } = adesso();
-  const modo = inModifica ? "modifica" : inMano?.startsWith("tessera:") && !sollevata ? "zone" : "riposo";
+  const { inMano, sbirciata = null, casa, senzaFondo } = adesso();
+  const modo = inModifica ? "modifica" : inMano?.startsWith("tessera:") ? "zone" : "riposo";
   const offerti = senzaFondo ? d.filter(({ id }) => id !== FONDO) : d;
   const campo = campoBarra(offerti, new Set(voci.keys()), larghezza, sbirciata, modo, casa);
   const g = useTrascinamento(radice, campo, d);

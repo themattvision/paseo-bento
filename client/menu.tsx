@@ -41,7 +41,8 @@ export interface Punto {
 
 export const nuovoId = (): string => `c${Date.now().toString(36)}`;
 const LARGO = 272;
-const RIGA = Platform.OS === "web" ? 32 : 44; // il dito vuole più spazio del mouse
+const TELEFONO = Platform.OS !== "web";
+const RIGA = TELEFONO ? 44 : 32; // il dito vuole più spazio del mouse
 
 function Voce({
   nome,
@@ -154,6 +155,18 @@ export function Menu({ punto, chiudi, tema }: { punto: Punto; chiudi(): void; te
   const left = Math.max(8, Math.min(punto.x, finestra.width - LARGO - 8));
   const top = Math.max(8, Math.min(punto.y, finestra.height - alto - 8));
 
+  const sistema = (
+    <Voce
+      nome={adesso().modifica ? t("done") : t("edit")}
+      icona={adesso().modifica ? "Check" : "LayoutGrid"}
+      tema={tema}
+      onPress={() => {
+        modifica(!adesso().modifica);
+        esci();
+      }}
+    />
+  );
+
   return (
     <Modal transparent visible onRequestClose={esci}>
       <Pressable
@@ -216,6 +229,8 @@ export function Menu({ punto, chiudi, tema }: { punto: Punto; chiudi(): void; te
               >
                 {voce?.nome ?? nomeDi(casa)}
               </Text>
+              {/* Col dito si trascina solo in modifica, quindi la strada per entrarci sta in cima. */}
+              {TELEFONO ? sistema : null}
               {vera ? (
                 <View style={{ flexDirection: "row", gap: 4, marginBottom: 4 }}>
                   {MISURE.filter(({ misura }) => misura !== "grande" || voce?.scheda).map(({ misura, nome, icona }) => {
@@ -329,15 +344,7 @@ export function Menu({ punto, chiudi, tema }: { punto: Punto; chiudi(): void; te
                 </>
               ) : null}
               <View style={{ height: 1, margin: 8, backgroundColor: velo(tema.colors.foreground, 0.1) }} />
-              <Voce
-                nome={adesso().modifica ? t("done") : t("edit")}
-                icona={adesso().modifica ? "Check" : "LayoutGrid"}
-                tema={tema}
-                onPress={() => {
-                  modifica(!adesso().modifica);
-                  esci();
-                }}
-              />
+              {TELEFONO ? null : sistema}
               <Voce
                 nome={`${t("language")} · ${LINGUE.find((l) => l.lingua === lingua())?.nome}`}
                 icona="Languages"

@@ -12,9 +12,10 @@ Each plugin row becomes a tile with the same icon, name and live value. Clicking
 
 ## On your phone
 
-Bento works the same way in the Paseo apps for iPhone, iPad and Android.
+Bento works in the Paseo apps for iPhone, iPad and Android.
 
-- Tap a tile to open it. Hold it and let go for its menu, or hold it and move to drag it.
+- Tap a tile to open it. Hold it, or the title of a group, for its menu.
+- Choose Edit sidebar at the top of that menu, then drag tiles and groups where you want them.
 - Tap the title of a group to collapse or open it.
 - Plugins you send to the bottom appear in the More menu, together with Edit sidebar.
 - Paseo may ask you to allow Bento on that device the first time.

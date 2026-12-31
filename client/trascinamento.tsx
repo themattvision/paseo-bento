@@ -230,18 +230,28 @@ function PresaWeb({ chi, gesto, style, children }: PropsPresa) {
   );
 }
 
-// Col dito: un tocco preme, tenendo premuto la cosa si solleva. Se poi ci si muove si trascina, se si lascia si apre il
-// menu. Prima di sollevarla il dito fa scorrere la lista come sempre.
+// Col dito: un tocco preme, tenendo premuto si apre il menu. Da lì si entra in modifica, dove invece la cosa si solleva e
+// si trascina. Prima di allora il dito fa scorrere la lista come sempre.
 const FERMO = 8;
+// In modifica basta un attimo, i puntini di un gruppo si prendono subito.
+const attesa = (cosa: Gesto["cosa"]) => (!adesso().modifica ? TENUTO : cosa === "chiave" ? 150 : 0);
 function PresaNativa({ chi, gesto, apriMenu, style, children }: PropsPresa) {
-  const dito = useRef({ x: 0, y: 0, presa: false, attesa: undefined as ReturnType<typeof setTimeout> | undefined }).current;
+  const dito = useRef({
+    x: 0,
+    y: 0,
+    presa: false, // il tocco è nostro
+    inMano: false, // e sta trascinando
+    attesa: undefined as ReturnType<typeof setTimeout> | undefined,
+  }).current;
   const fine = (scelto: boolean) => {
     clearTimeout(dito.attesa);
     if (!dito.presa) return;
     dito.presa = false;
+    blocca(false);
+    if (!dito.inMano) return;
+    dito.inMano = false;
     const ferma = adesso().sollevata === true;
     adesso().sollevata = false;
-    blocca(false);
     gesto.lascia();
     if (ferma && scelto) apriMenu({ x: dito.x, y: dito.y, [gesto.cosa]: chi });
   };
@@ -259,16 +269,19 @@ function PresaNativa({ chi, gesto, apriMenu, style, children }: PropsPresa) {
         dito.y = nativeEvent.pageY;
         dito.attesa = setTimeout(() => {
           dito.presa = true;
-          adesso().sollevata = true;
           blocca(true);
+          if (!adesso().modifica) return apriMenu({ x: dito.x, y: dito.y, [gesto.cosa]: chi });
+          dito.inMano = true;
+          adesso().sollevata = true;
           gesto.prendi(chi, dito.x, dito.y);
-        }, TENUTO);
+        }, attesa(gesto.cosa));
       }}
       onTouchMove={({ nativeEvent }) => {
         if (!dito.presa) {
           if (lontano(nativeEvent)) clearTimeout(dito.attesa);
           return;
         }
+        if (!dito.inMano) return;
         if (adesso().sollevata) {
           if (!lontano(nativeEvent)) return;
           adesso().sollevata = false;

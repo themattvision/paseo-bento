@@ -20,7 +20,7 @@ export function velo(colore: string, alfa: number): string {
   return rgb ? `rgba(${rgb.join(", ")}, ${alfa})` : colore;
 }
 
-// Col dito, tenere premuto solleva la cosa o ne apre il menu: quando si lascia non deve anche premerla.
+// Col dito, tenere premuto apre il menu o solleva la cosa: quando si lascia non deve anche premerla.
 export const TENUTO = 320;
 export const tenuta = Platform.OS === "web" ? {} : { delayLongPress: TENUTO, onLongPress: () => {} };
 

@@ -1,7 +1,7 @@
 import { useTranslation, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useSyncExternalStore } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { ascolta } from "./posto";
 import { velo } from "./tessera";
 import { lato, LINGUE, lingua, linguaScelta, messaggi, scegliLingua, t, verso, type Lingua } from "./testi";
@@ -16,7 +16,7 @@ export function Impostazioni({ theme }: PluginSurfaceProps) {
   ];
   return (
     <View style={{ direction: verso(), gap: 16 }} accessibilityLanguage={lingua()}>
-      <Text style={{ color: foregroundMuted, fontSize: 14, lineHeight: 20 }}>{t("help")}</Text>
+      <Text style={{ color: foregroundMuted, fontSize: 14, lineHeight: 20 }}>{t(Platform.OS === "web" ? "help" : "helpPhone")}</Text>
       <Text style={{ color: foreground, fontSize: 14, fontWeight: "600" }}>{t("language")}</Text>
       <View accessibilityRole="radiogroup" style={{ gap: 4 }}>
         {voci.map(({ valore, nome }) => {
