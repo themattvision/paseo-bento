@@ -1,5 +1,5 @@
 import { defineTranslations } from "@getpaseo/plugin/client";
-import { I18nManager } from "react-native";
+import { I18nManager, Platform } from "react-native";
 import { DI_PASEO, LINGUA, memoria } from "./memoria";
 import { avvisa } from "./posto";
 
